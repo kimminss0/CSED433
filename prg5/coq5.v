@@ -80,7 +80,7 @@ Qed.
 Lemma eq_trans : forall (x y z:nat), eq x y -> eq y z -> eq x z.
 Proof.
 intros x y z H1 H2.
-revert z H2.
+generalize dependent z.
 induction H1.
 - intros.
   assumption.
