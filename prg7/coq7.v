@@ -174,6 +174,11 @@ induction m.
   The instructor encourages students to try both approaches.
 *)
 
+(*
+  Note for TA:
+  I used coq version 8.20.1. Note that jsCoq will not run this solution,
+  because jsCoq supports version 8.14.1.
+*)
 Lemma even_square: forall n : nat, Even (n * n) -> Even n.
 Proof.
 intros n H.
