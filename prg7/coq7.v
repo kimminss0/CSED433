@@ -182,15 +182,13 @@ induction m.
 Lemma even_square: forall n : nat, Even (n * n) -> Even n.
 Proof.
 intros n H.
-apply (Even_mul_aux n n) in H.
-destruct H; auto.
+apply Even_mul_aux in H as [|]; auto.
 Qed.
 
 Lemma even_aux1: forall (m n : nat), m * m = 2 * (n * n) -> Even m.
 Proof.
 intros m n H.
 apply even_square.
-unfold Even.
 exists (n * n).
 auto.
 Qed.
@@ -198,74 +196,31 @@ Qed.
 Lemma compact_doubled_aux1: forall (m n : nat), 2 * m * (2 * m) = 2 * (n * n) -> n * n = 2 * (m * m).
 Proof.
 intros m n H.
-symmetry.
-rewrite <- mul_assoc in H.
-rewrite (mul_cancel_l (m * (2 * m)) (n * n) 2) in H; auto.
-rewrite mul_assoc in H.
-rewrite (mul_comm m 2) in H.
-rewrite <- mul_assoc in H.
-auto.
-Qed.
-
-Lemma main_thm_aux: forall (m : nat) (n : nat),
-  n < m
-  -> forall p, n * n = double (p * p) ->  p = 0.
-Proof.
-induction m.
-- intros.
-  exfalso.
-  apply nlt_0_r in H.
-  auto.
-- intros.
-  rewrite lt_succ_r in H.
-  rewrite lt_eq_cases in H.
-  destruct H.
-  -- apply (IHm n); auto.
-  -- subst m.
-     induction n.
-     + simpl in H0.
-       rewrite double_twice in H0.
-       symmetry in H0.
-       apply (eq_mul_0_r 2 (p * p)) in H0; auto.
-       apply (eq_mul_0 p p) in H0.
-       assert (p = 0) by (destruct H0; auto).
-       auto.
-     + rewrite double_twice in H0.
-       remember (S n) as n'.
-       assert (Even n') by (apply (even_aux1 n' p); auto).
-       unfold Even in H.
-       destruct H as [k].
-       rewrite H in H0.
-       apply (compact_doubled_aux1 k p) in H0.
-       assert (Even p) by (apply (even_aux1 p k); auto).
-       unfold Even in H1.
-       destruct H1 as [l].
-       rewrite H1 in H0.
-       apply (compact_doubled_aux1 l k) in H0.
-       assert (l = 0 -> p = 0) as HH by (
-          intros; subst l; auto
-        ).
-       apply HH.
-       apply (IHm k).
-       ++ assert (0 < n') by (rewrite Heqn'; auto using lt_0_succ).
-          assert (0 < k) by (
-              rewrite H in H2;
-              apply (mul_lt_mono_pos_l 2 0 k) in H2; auto).
-          rewrite H.
-          rewrite <- (mul_1_l k) at 1.
-          rewrite <- (mul_lt_mono_pos_r k 1 2); auto.
-       ++ rewrite double_twice.
-          auto.
+replace (2 * m * (2 * m)) with (2 * (2 * (m * m))) in H by ring.
+apply mul_cancel_l in H; auto.
 Qed.
 
 Theorem main_thm: forall (n p : nat), n * n = double (p * p) ->  p = 0.
 Proof.
-induction n.
-- apply (main_thm_aux (S O) O); auto.
-- apply (main_thm_aux (S (S n)) (S n)); auto.
+intros n.
+induction n as [n IH] using lt_wf_ind.
+intros p H.
+destruct (eq_0_gt_0_cases n) as [H_n_zero | H_n_pos].
+- subst n.
+  simpl in H.
+  symmetry in H.
+  rewrite double_twice in H.
+  apply eq_mul_0_r in H; [| auto].
+  apply eq_mul_0 in H as [|]; auto.
+- rewrite double_twice in H.
+  assert (Even n) as [k H_nk] by eauto using even_aux1.
+  rewrite H_nk in H; apply compact_doubled_aux1 in H.
+  assert (Even p) as [l H_pl] by eauto using even_aux1.
+  rewrite H_pl in H; apply compact_doubled_aux1 in H.
+  enough (l = 0) by (intros; subst; auto).
+  apply (IH k); [| rewrite double_twice; auto].
+  subst.
+  rewrite <- mul_1_l at 1.
+  apply mul_lt_mono_pos_r; [| auto].
+  apply mul_pos_cancel_l in H_n_pos; auto.
 Qed.
-
-(* Theorem main_thm': forall (n p : nat), n * n = double (p * p) ->  p = 0. *)
-(* Proof. *)
-(* TODO: use lt_wf_ind to solve the proof. *)
-(* Qed. *)
