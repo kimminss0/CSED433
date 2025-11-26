@@ -3,7 +3,7 @@
   CSE-433 Logic in Computer Science, POSTECH (gla@postech.ac.kr)
     --- Midterm, Fall 2025
 
-  You may use any tactic/tactical/command and any standard library in Coq. 
+  You may use any tactic/tactical/command and any standard library in Coq.
   For example, the sample solution uses many lemmas as hints for auto/eauto tactics:
 
     Hint Constructors bvalue nvalue.
@@ -13,8 +13,8 @@
   You may also introduce any lemma.
 
   Remark on 'generalize dependent':
-  Feel free to use 'generalize dependent' in your proof, but if you would like to avoid 
-  using 'generalize dependent', you can introduce an auxiliary lemma/theorem.  
+  Feel free to use 'generalize dependent' in your proof, but if you would like to avoid
+  using 'generalize dependent', you can introduce an auxiliary lemma/theorem.
   For example, suppose that you want to prove 'eval_deterministic'.
 
 Theorem eval_deterministic : forall t t' t'',
@@ -22,35 +22,34 @@ Theorem eval_deterministic : forall t t' t'',
   eval t t'' ->
   t' = t''.
 
-  Perhaps you want to apply induction on _eval t t'_, but you also do not want to leave t'' fixed. 
+  Perhaps you want to apply induction on _eval t t'_, but you also do not want to leave t'' fixed.
   To avoid the use of 'generalize dependent', you could use the following auxiliary lemma:
 
 Theorem eval_deterministic_aux : forall t t',
   eval t t' ->
-  forall t'', 
+  forall t'',
     eval t t'' ->
     t' = t''.
 
-  It's up to your proof style whether or not to use 'generalize dependent'. 
+  It's up to your proof style whether or not to use 'generalize dependent'.
  *)
 (**************************************************************)
 
 (**************************************************************)
 (*
 
-Please state your Coq programming environment in comments.
-  E.g., Coq 8.4
-  E.g., Coq 8.12
+Author:             Minseo Kim
+Coq Version:        8.20.1
 
  *)
 (**************************************************************)
 
 (**************************************************************)
-(** * Definition of the simple language over natural numbers and booleans *)
+(** Definition of the simple language over natural numbers and booleans *)
 (**************************************************************)
 
 
-(** terms 
+(** terms
 *)
 
 Inductive tm : Set :=
@@ -65,8 +64,8 @@ Inductive tm : Set :=
 (** values
 *)
 
-Inductive bvalue : tm -> Prop := 
-| b_true : bvalue tm_true 
+Inductive bvalue : tm -> Prop :=
+| b_true : bvalue tm_true
 | b_false : bvalue tm_false.
 
 Inductive nvalue : tm -> Prop :=
@@ -79,7 +78,7 @@ Inductive nvalue : tm -> Prop :=
 Definition value (t : tm) : Prop :=
   bvalue t \/ nvalue t.
 
-(** small-step semantics 
+(** small-step semantics
 *)
 
 Inductive eval : tm -> tm -> Prop :=
@@ -118,51 +117,71 @@ Definition normal_form (t : tm) : Prop :=
   ~ exists t', eval t t'.
 
 (**************************************************************)
-(** * Deterministic reduction *)
+(** Deterministic reduction *)
 (*
   The goal is to prove eval_deterministic.
-  We list some lemmas that are used in the sample solution. 
+  We list some lemmas that are used in the sample solution.
  *)
 (**************************************************************)
 
-(*
+Hint Constructors bvalue nvalue.
+Hint Unfold value normal_form.
+
 Lemma bvalue_is_normal_form : forall v,
   bvalue v ->
   normal_form v.
 Proof.
+  intros v H [t H_eval].
+  destruct H; inversion H_eval.
 Qed.
 
 Lemma nvalue_is_normal_form : forall v,
   nvalue v ->
   normal_form v.
 Proof.
+  intros v H [t H_eval].
+  generalize dependent t.
+  induction H; intros; inversion H_eval.
+  eauto.
 Qed.
 
 Lemma value_is_normal_form : forall v,
   value v ->
   normal_form v.
 Proof.
+  intros v H.
+  destruct H; auto using bvalue_is_normal_form, nvalue_is_normal_form.
 Qed.
- *)
 
-(** * Theorem eval_deterministic *)
+Lemma value_cannot_eval : forall t t',
+  value t -> eval t t' -> False.
+Proof.
+  intros; eapply value_is_normal_form; eauto.
+Qed.
+
+(** Theorem eval_deterministic *)
 
 Theorem eval_deterministic : forall t t' t'',
   eval t t' ->
   eval t t'' ->
   t' = t''.
 Proof.
+  intros t t' t'' H H'.
+  generalize dependent t''.
+  induction H; intros t'' H'; inversion H'; subst; auto;
+  try solve [ exfalso; eauto using value_cannot_eval ];
+  try solve [ f_equal; auto using IHeval ].
 Qed.
 
 (**************************************************************)
-(** * Verifying the interpreter *)
+(** Verifying the interpreter *)
 (*
-  The goal is to prove interp_reduces and interp_fully_reduces. 
-  We list some lemmas that are used in the sample solution. 
+  The goal is to prove interp_reduces and interp_fully_reduces.
+  We list some lemmas that are used in the sample solution.
  *)
 (**************************************************************)
 
-(** multi-step evaluation 
+(** multi-step evaluation
 *)
 
 Inductive eval_many : tm -> tm -> Prop :=
@@ -196,7 +215,7 @@ Fixpoint interp (t:tm) {struct t} : tm :=
 match t with
 | tm_true => tm_true
 | tm_false => tm_false
-| tm_if t1 t2 t3 => 
+| tm_if t1 t2 t3 =>
   match interp t1 with
   | tm_true => interp t2
   | tm_false => interp t3
@@ -204,17 +223,17 @@ match t with
   end
 | tm_zero => tm_zero
 | tm_succ t' => tm_succ (interp t')
-| tm_pred t' => 
+| tm_pred t' =>
   match interp t' with
   | tm_zero => tm_zero
-  | tm_succ t'' => 
+  | tm_succ t'' =>
     match tm_to_nat t'' with
     | some_nat _ => t''
     | no_nat => tm_pred (tm_succ t'')
     end
   | t'' => tm_pred t''
   end
-| tm_iszero t' => 
+| tm_iszero t' =>
   match interp t' with
   | tm_zero => tm_true
   | tm_succ t'' =>
@@ -226,7 +245,7 @@ match t with
   end
 end.
 
-(** * Lemmas *)
+(** Lemmas *)
 
 (*
 Lemma m_one : forall t1 t2,
@@ -272,19 +291,18 @@ Proof.
 Qed.
  *)
 
-(** * Theorem interp_reduces *)
+(** Theorem interp_reduces *)
 
 Theorem interp_reduces : forall t,
   eval_many t (interp t).
 Proof.
 Qed.
 
-(** * Lemmas *)
+(** Lemmas *)
 
-(** * Theorem interp_fully_reduces *)
+(** Theorem interp_fully_reduces *)
 
 Theorem interp_fully_reduces : forall t,
   normal_form (interp t).
 Proof.
 Qed.
-      
