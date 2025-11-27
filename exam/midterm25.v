@@ -38,8 +38,8 @@ Theorem eval_deterministic_aux : forall t t',
 (**************************************************************)
 (*
 
-Author:             Minseo Kim
-Coq Version:        8.20.1
+  Author:             Minseo Kim
+  Coq Version:        8.20.1 (Verified compatible with Coq 8.12.2 via jscoq.github.io)
 
  *)
 (**************************************************************)
@@ -162,7 +162,7 @@ Qed.
 Hint Resolve e_iftrue e_iffalse e_if : core.
 Hint Resolve e_succ e_predzero e_predsucc e_pred : core.
 Hint Resolve e_iszerozero e_iszerosucc e_iszero : core.
-Hint Resolve value_is_normal_form value_cannot_eval : core.
+Hint Resolve value_cannot_eval : core.
 
 (** Theorem eval_deterministic *)
 
@@ -256,7 +256,7 @@ end.
 
 Hint Resolve m_refl : core.
 
-(* These may dramatically increase the search space. *)
+(* This may noticeably increase the search space. *)
 Hint Resolve m_step : core.
 
 Lemma m_one : forall t1 t2,
@@ -310,15 +310,15 @@ Qed.
 Lemma tm_to_nat_dom_only_nvalue : forall v n,
   tm_to_nat v = some_nat n -> nvalue v.
 Proof.
-  induction v; intros n H; try discriminate; auto.
-  simpl in H.
+  induction v; intros n; try discriminate; auto.
+  simpl.
   destruct tm_to_nat; try discriminate; eauto.
 Qed.
 
 Hint Resolve m_one m_trans : core.
 Hint Resolve tm_to_nat_dom_only_nvalue : core.
 
-(* These may dramatically increase the search space. *)
+(* These may noticeably increase the search space. *)
 Hint Resolve m_if m_succ m_pred m_iszero : core.
 
 (** Theorem interp_reduces *)
@@ -328,11 +328,9 @@ Theorem interp_reduces : forall t,
 Proof.
   induction t; simpl;
     try solve [ auto ];
-    repeat match goal with
-      | [ |- context [interp ?x] ]    => destruct (interp x)    eqn:?
-      | [ |- context [tm_to_nat ?x] ] => destruct (tm_to_nat x) eqn:?
-    end;
-    eauto 7.
+    try destruct interp    eqn:?;
+    try destruct tm_to_nat eqn:?;
+    eauto 6.
 Qed.
 
 (** Lemmas *)
@@ -340,9 +338,9 @@ Qed.
 Lemma nvalue_cannot_be_no_nat : forall t,
   nvalue t -> tm_to_nat t = no_nat -> False.
 Proof.
-  intros t H H0.
+  intros t H.
   induction H; try discriminate.
-  simpl in H0.
+  simpl.
   destruct tm_to_nat; try discriminate; auto.
 Qed.
 
@@ -355,9 +353,7 @@ Theorem interp_fully_reduces : forall t,
 Proof.
   induction t; simpl;
     try solve [ auto ];
-    repeat match goal with
-      | [ |- context [interp ?x] ]    => destruct (interp x)    eqn:?
-      | [ |- context [tm_to_nat ?x] ] => destruct (tm_to_nat x) eqn:?
-    end;
+    try destruct interp    eqn:?;
+    try destruct tm_to_nat eqn:?;
     solve [ intros [x H]; inversion H; subst; eauto ].
 Qed.
