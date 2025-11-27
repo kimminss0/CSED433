@@ -254,54 +254,71 @@ end.
 
 (** Lemmas *)
 
+Hint Resolve m_refl : core.
+
+(* These may dramatically increase the search space. *)
+Hint Resolve m_step : core.
+
 Lemma m_one : forall t1 t2,
   eval t1 t2 ->
   eval_many t1 t2.
 Proof.
-Admitted.
+  eauto.
+Qed.
 
 Lemma m_trans : forall t t' u,
   eval_many t t' ->
   eval_many t' u ->
   eval_many t u.
 Proof.
-Admitted.
+  intros.
+  induction H; eauto.
+Qed.
 
 Lemma m_if : forall t1 u1 t2 t3,
   eval_many t1 u1 ->
   eval_many (tm_if t1 t2 t3) (tm_if u1 t2 t3).
 Proof.
-Admitted.
+  intros.
+  induction H; eauto.
+Qed.
 
 Lemma m_pred : forall t u,
   eval_many t u ->
   eval_many (tm_pred t) (tm_pred u).
 Proof.
-Admitted.
+  intros.
+  induction H; eauto.
+Qed.
 
 Lemma m_succ : forall t u,
   eval_many t u ->
   eval_many (tm_succ t) (tm_succ u).
 Proof.
-Admitted.
+  intros.
+  induction H; eauto.
+Qed.
 
 Lemma m_iszero : forall t u,
   eval_many t u ->
   eval_many (tm_iszero t) (tm_iszero u).
 Proof.
-Admitted.
+  intros.
+  induction H; eauto.
+Qed.
 
 Lemma tm_to_nat_dom_only_nvalue : forall v n,
   tm_to_nat v = some_nat n -> nvalue v.
 Proof.
-Admitted.
+  induction v; intros n H; try discriminate; auto.
+  simpl in H.
+  destruct tm_to_nat; try discriminate; eauto.
+Qed.
 
-Hint Resolve m_refl : core.
 Hint Resolve m_one m_trans : core.
 Hint Resolve tm_to_nat_dom_only_nvalue : core.
 
 (* These may dramatically increase the search space. *)
-Hint Resolve m_step : core.
 Hint Resolve m_if m_succ m_pred m_iszero : core.
 
 (** Theorem interp_reduces *)
@@ -323,7 +340,11 @@ Qed.
 Lemma nvalue_cannot_be_no_nat : forall t,
   nvalue t -> tm_to_nat t = no_nat -> False.
 Proof.
-Admitted.
+  intros t H H0.
+  induction H; try discriminate.
+  simpl in H0.
+  destruct tm_to_nat; try discriminate; auto.
+Qed.
 
 Hint Resolve nvalue_cannot_be_no_nat : core.
 
