@@ -162,7 +162,7 @@ Qed.
 Hint Resolve e_iftrue e_iffalse e_if : core.
 Hint Resolve e_succ e_predzero e_predsucc e_pred : core.
 Hint Resolve e_iszerozero e_iszerosucc e_iszero : core.
-Hint Resolve value_is_normal_form : core.
+Hint Resolve value_is_normal_form value_cannot_eval : core.
 
 (** Theorem eval_deterministic *)
 
@@ -173,9 +173,10 @@ Theorem eval_deterministic : forall t t' t'',
 Proof.
   intros t t' t'' H H'.
   generalize dependent t''.
-  induction H; intros t'' H'; inversion H'; subst; auto;
-  try solve [ exfalso; eauto using value_cannot_eval ];
-  solve [ f_equal; auto ].
+  induction H; intros t'' H'; inversion H'; subst;
+    try solve [ auto ];
+    try solve [ exfalso; eauto ];
+    solve [ f_equal; auto ].
 Qed.
 
 
@@ -254,88 +255,77 @@ end.
 (** Lemmas *)
 
 Lemma m_one : forall t1 t2,
-    eval t1 t2 ->
-    eval_many t1 t2.
+  eval t1 t2 ->
+  eval_many t1 t2.
 Proof.
 Admitted.
 
 Lemma m_trans : forall t t' u,
-    eval_many t t' ->
-    eval_many t' u ->
-    eval_many t u.
+  eval_many t t' ->
+  eval_many t' u ->
+  eval_many t u.
 Proof.
 Admitted.
 
 Lemma m_if : forall t1 u1 t2 t3,
-    eval_many t1 u1 ->
-    eval_many (tm_if t1 t2 t3) (tm_if u1 t2 t3).
+  eval_many t1 u1 ->
+  eval_many (tm_if t1 t2 t3) (tm_if u1 t2 t3).
 Proof.
 Admitted.
 
 Lemma m_pred : forall t u,
-    eval_many t u ->
-    eval_many (tm_pred t) (tm_pred u).
+  eval_many t u ->
+  eval_many (tm_pred t) (tm_pred u).
 Proof.
 Admitted.
 
 Lemma m_succ : forall t u,
-    eval_many t u ->
-    eval_many (tm_succ t) (tm_succ u).
+  eval_many t u ->
+  eval_many (tm_succ t) (tm_succ u).
 Proof.
 Admitted.
 
 Lemma m_iszero : forall t u,
-    eval_many t u ->
-    eval_many (tm_iszero t) (tm_iszero u).
+  eval_many t u ->
+  eval_many (tm_iszero t) (tm_iszero u).
 Proof.
 Admitted.
 
 Lemma tm_to_nat_dom_only_nvalue : forall v n,
-    tm_to_nat v = some_nat n -> nvalue v.
+  tm_to_nat v = some_nat n -> nvalue v.
 Proof.
 Admitted.
-
-Lemma tm_to_nat_cases : forall v,
-    (forall n, tm_to_nat v = some_nat n -> nvalue v) \/ tm_to_nat v = no_nat.
-Proof.
-Admitted.
-Hint Resolve tm_to_nat_cases : core.
 
 Hint Resolve m_refl : core.
 Hint Resolve m_one m_trans : core.
 Hint Resolve tm_to_nat_dom_only_nvalue : core.
+
+(* These may dramatically increase the search space. *)
+Hint Resolve m_step : core.
+Hint Resolve m_if m_succ m_pred m_iszero : core.
 
 (** Theorem interp_reduces *)
 
 Theorem interp_reduces : forall t,
   eval_many t (interp t).
 Proof.
-  intros t.
-  induction t; simpl; try solve [auto].
-  - destruct (interp t1) eqn:E1; eauto using m_if, m_step.
-  - destruct (interp t) eqn:E1; auto using m_succ.
-  - destruct (interp t) eqn:E1; try solve [eauto using m_pred].
-    destruct (tm_to_nat t0) eqn:E2; try solve [auto using m_pred].
-    apply m_trans with (t' := tm_pred (tm_succ t0)); eauto using m_pred.
-  - destruct (interp t) eqn:E1; try solve [eauto using m_iszero].
-    apply m_trans with (t' := tm_iszero (tm_succ t0)); try solve [eauto using m_iszero].
-    destruct (tm_to_nat t0) eqn:E2; eauto using m_iszero.
+  induction t; simpl;
+    try solve [ auto ];
+    repeat match goal with
+      | [ |- context [interp ?x] ]    => destruct (interp x)    eqn:?
+      | [ |- context [tm_to_nat ?x] ] => destruct (tm_to_nat x) eqn:?
+    end;
+    eauto 7.
 Qed.
 
 (** Lemmas *)
 
-Lemma normal_form_cannot_eval : forall t t',
-  normal_form t -> eval t t' -> False.
-Proof.
-  eauto.
-Qed.
-
-Lemma foo_aux : forall t,
-    nvalue t -> tm_to_nat t = no_nat -> False.
+Lemma nvalue_cannot_be_no_nat : forall t,
+  nvalue t -> tm_to_nat t = no_nat -> False.
 Proof.
 Admitted.
 
-Hint Resolve foo_aux : core.
+Hint Resolve nvalue_cannot_be_no_nat : core.
 
 (** Theorem interp_fully_reduces *)
 
@@ -343,9 +333,10 @@ Theorem interp_fully_reduces : forall t,
   normal_form (interp t).
 Proof.
   induction t; simpl;
-    try solve [auto];
-    try destruct (interp t1);
-    try destruct (interp t);
-    try destruct (tm_to_nat t0) eqn:E2;
-    solve [intros [x H]; inversion H; subst; eauto].
+    try solve [ auto ];
+    repeat match goal with
+      | [ |- context [interp ?x] ]    => destruct (interp x)    eqn:?
+      | [ |- context [tm_to_nat ?x] ] => destruct (tm_to_nat x) eqn:?
+    end;
+    solve [ intros [x H]; inversion H; subst; eauto ].
 Qed.
